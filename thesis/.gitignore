@@ -1,0 +1,48 @@
+# Python cache and bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Datasets and large artifacts
+data/
+checkpoints/
+experiments/
+logs/
+results/
+
+# Model and experiment artifacts
+*.pth
+*.pt
+*.ckpt
+*.pkl
+*.onnx
+
+# W&B and run outputs
+wandb/
+.wandb/
+runs/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE/editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local environment/config
+.env
+*.log
+
+# Ignore everything else
+/mmsegmentation/

@@ -14,31 +14,50 @@ from mmengine.runner import Runner
 from mmengine.runner.checkpoint import load_checkpoint
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-# Defaults are project-root-relative so we can run the script from the repo
-# root, from `thesis/`, or from an IDE without rewriting paths.
-CITYSCAPES_DATA_ROOT = PROJECT_ROOT / "data" / "cityscapes"
-BDD100K_DATA_ROOT = PROJECT_ROOT / "data" / "bdd100k"
-IDD_DATA_ROOT = PROJECT_ROOT / "data" / "idd"
-OUTPUT_DIR = PROJECT_ROOT / "results" / "statistics"
+def find_project_root() -> Path:
+	for parent in Path(__file__).resolve().parents:
+		if (parent / "configs").is_dir() and (parent / "code").is_dir():
+			return parent
+	raise RuntimeError("Could not find thesis project root from this script location.")
+
+
+def resolve_project_path(raw_path: str | Path, project_root: Path) -> Path:
+	path = Path(raw_path)
+	if path.is_absolute():
+		return path
+
+	if path.parts and path.parts[0].lower() == project_root.name.lower():
+		path = Path(*path.parts[1:]) if len(path.parts) > 1 else Path(".")
+
+	cwd_candidate = Path.cwd() / path
+	if cwd_candidate.exists():
+		return cwd_candidate
+
+	return project_root / path
+
+
+CITYSCAPES_DATA_ROOT = Path("data/cityscapes")
+BDD100K_DATA_ROOT = Path("data/bdd100k")
+IDD_DATA_ROOT = Path("data/idd")
+OUTPUT_DIR = Path("results/statistics")
 
 MODEL_PRESETS = {
 	# Each model points to dataset-specific config files plus one checkpoint.
 	"deeplabv3plus": {
 		"configs": {
-			"cityscapes": PROJECT_ROOT / "code" / "configs" / "DeepLabV3+" / "deeplabv3plus_r50-d8_4xb2-80k_cityscapes-512x1024.py",
-			"bdd100k": PROJECT_ROOT / "code" / "configs" / "DeepLabV3+" / "deeplabv3plus_r50-d8_4xb2-80k_bdd100k-512x1024.py",
-			"idd": PROJECT_ROOT / "code" / "configs" / "DeepLabV3+" / "deeplabv3plus_r50-d8_4xb2-80k_idd-512x1024.py",
+			"cityscapes": Path("configs/DeepLabV3+/deeplabv3plus_r50-d8_4xb2-80k_cityscapes-512x1024.py"),
+			"bdd100k": Path("configs/DeepLabV3+/deeplabv3plus_r50-d8_4xb2-80k_bdd100k-512x1024.py"),
+			"idd": Path("configs/DeepLabV3+/deeplabv3plus_r50-d8_4xb2-80k_idd-512x1024.py"),
 		},
-		"checkpoint": PROJECT_ROOT / "checkpoints" / "deeplabv3plus" / "deeplabv3plus_r50-d8_512x1024_80k_cityscapes_20200606_114049-f9fb496d.pth",
+		"checkpoint": Path("checkpoints/deeplabv3plus/deeplabv3plus_r50-d8_512x1024_80k_cityscapes_20200606_114049-f9fb496d.pth"),
 	},
 	"segformer": {
 		"configs": {
-			"cityscapes": PROJECT_ROOT / "code" / "configs" / "SegFormer" / "segformer_mit-b5_8xb1-160k_cityscapes-1024x1024.py",
-			"bdd100k": PROJECT_ROOT / "code" / "configs" / "SegFormer" / "segformer_mit-b5_8xb1-160k_bdd100k-1024x1024.py",
-			"idd": PROJECT_ROOT / "code" / "configs" / "SegFormer" / "segformer_mit-b5_8xb1-160k_idd-1024x1024.py",
+			"cityscapes": Path("configs/SegFormer/segformer_mit-b5_8xb1-160k_cityscapes-1024x1024.py"),
+			"bdd100k": Path("configs/SegFormer/segformer_mit-b5_8xb1-160k_bdd100k-1024x1024.py"),
+			"idd": Path("configs/SegFormer/segformer_mit-b5_8xb1-160k_idd-1024x1024.py"),
 		},
-		"checkpoint": PROJECT_ROOT / "checkpoints" / "segformer" / "segformer_mit-b5_8x1_1024x1024_160k_cityscapes_20211206_072934-87a052ec.pth",
+		"checkpoint": Path("checkpoints/segformer/segformer_mit-b5_8x1_1024x1024_160k_cityscapes_20211206_072934-87a052ec.pth"),
 	},
 }
 
@@ -537,29 +556,31 @@ def main() -> None:
 	# Resolve the correct config automatically from the selected model and
 	# dataset unless the user explicitly overrides it.
 	args = parse_args()
+	project_root = find_project_root()
 	default_checkpoint, config_map = resolve_model_paths(args.model)
 	if args.dataset not in config_map:
 		raise ValueError(
 			f"No config preset found for model '{args.model}' and dataset '{args.dataset}'. "
 			f"Available datasets: {', '.join(sorted(config_map))}"
 		)
-	config_path = args.config or config_map[args.dataset]
-	checkpoint_path = args.checkpoint or default_checkpoint
+	config_path = resolve_project_path(args.config or config_map[args.dataset], project_root)
+	checkpoint_path = resolve_project_path(args.checkpoint or default_checkpoint, project_root)
+	output_dir = resolve_project_path(args.output_dir, project_root)
 	cfg = Config.fromfile(str(config_path))
 	cfg.launcher = "none"
 	# Use readable folder names in the output tree.
-	cfg.work_dir = str(args.output_dir / format_model_label(args.model) / format_dataset_label(args.dataset))
+	cfg.work_dir = str(output_dir / format_model_label(args.model) / format_dataset_label(args.dataset))
 	selected_class_ids = resolve_selected_class_ids(args.classes)
 	# Apply the shared 17-class filter so cross-dataset comparisons stay aligned.
 	if args.data_root is None:
 		if args.dataset == "cityscapes":
-			data_root = CITYSCAPES_DATA_ROOT
+			data_root = resolve_project_path(CITYSCAPES_DATA_ROOT, project_root)
 		elif args.dataset == "idd":
-			data_root = IDD_DATA_ROOT
+			data_root = resolve_project_path(IDD_DATA_ROOT, project_root)
 		else:
-			data_root = BDD100K_DATA_ROOT
+			data_root = resolve_project_path(BDD100K_DATA_ROOT, project_root)
 	else:
-		data_root = args.data_root
+		data_root = resolve_project_path(args.data_root, project_root)
 
 	selected_class_ids = filter_classes_for_dataset(
 		resolve_selected_class_ids(args.classes),
@@ -577,7 +598,7 @@ def main() -> None:
 	)
 	metrics["dataset"] = args.dataset
 	metrics["model"] = args.model
-	write_outputs(metrics, args.output_dir)
+	write_outputs(metrics, output_dir)
 
 	# Echo the resolved paths so you can see exactly what was used.
 	print("Evaluation complete.")
@@ -592,7 +613,7 @@ def main() -> None:
 		f"evaluated={metrics.get('num_images_evaluated', 'N/A')}, "
 		f"skipped_missing_target={metrics.get('num_images_skipped_missing_target', 'N/A')}"
 	)
-	output_root = args.output_dir / format_model_label(args.model) / format_dataset_label(args.dataset)
+	output_root = output_dir / format_model_label(args.model) / format_dataset_label(args.dataset)
 	print(f"Saved metrics JSON to: {output_root / f'sq1_{args.dataset}_simple_metrics.json'}")
 	print(f"Saved per-class CSV to: {output_root / f'sq1_{args.dataset}_simple_per_class_iou.csv'}")
 
