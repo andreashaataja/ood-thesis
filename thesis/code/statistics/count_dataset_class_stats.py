@@ -29,6 +29,51 @@ CITYSCAPES_19_TRAIN_ID_TO_NAME = {
     18: "bicycle",
 }
 
+CITYSCAPES_LABEL_ID_TO_TRAIN_ID = {
+    7: 0,
+    8: 1,
+    11: 2,
+    12: 3,
+    13: 4,
+    17: 5,
+    19: 6,
+    20: 7,
+    21: 8,
+    22: 9,
+    23: 10,
+    24: 11,
+    25: 12,
+    26: 13,
+    27: 14,
+    28: 15,
+    31: 16,
+    32: 17,
+    33: 18,
+}
+
+IDD_LABEL_TO_TRAIN_ID = {
+    "road": 0,
+    "sidewalk": 1,
+    "building": 2,
+    "wall": 3,
+    "fence": 4,
+    "pole": 5,
+    "traffic light": 6,
+    "traffic sign": 7,
+    "vegetation": 8,
+    "terrain": 9,
+    "sky": 10,
+    "person": 11,
+    "pedestrian": 11,
+    "rider": 12,
+    "car": 13,
+    "truck": 14,
+    "bus": 15,
+    "train": 16,
+    "motorcycle": 17,
+    "bicycle": 18,
+}
+
 
 def find_project_root() -> Path:
     for parent in Path(__file__).resolve().parents:
@@ -71,6 +116,12 @@ def parse_args() -> argparse.Namespace:
         help="Root directory of masks (cityscapes/bdd100k) or polygon JSON files (idd-polygons)",
     )
     parser.add_argument(
+        "--split",
+        default="val",
+        choices=["train", "val"],
+        help="Dataset split to process when --input-root is not provided",
+    )
+    parser.add_argument(
         "--output-dir",
         default=None,
         help="Directory to write output files",
@@ -84,21 +135,25 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def default_input_root_for(dataset: str) -> str:
+def default_input_root_for(dataset: str, split: str) -> str:
     if dataset == "cityscapes":
-        return "data/cityscapes/gtFine_trainvaltest/gtFineTrainIds/val"
+        return f"data/cityscapes/gtFine_trainvaltest/gtFine/{split}"
     if dataset == "bdd100k":
-        return "data/bdd100k/bdd100k_seg_maps/labels/val"
-    return "data/idd/idd-segmentation/IDD_Segmentation/gtFine/val"
+        return f"data/bdd100k/bdd100k_seg_maps/labels/{split}"
+    return f"data/idd/IDD_Segmentation/gtFine/{split}"
 
 
-def default_output_dir_for(dataset: str) -> str:
-    return f"results/statistics/{dataset}_class_stats"
+def default_output_dir_for(dataset: str, split: str) -> str:
+    if split == "val":
+        return f"results/statistics/{dataset}_class_stats"
+    return f"results/statistics/{dataset}_{split}_class_stats"
 
 
 def collect_files(input_root: Path, dataset: str) -> list[Path]:
     if dataset == "cityscapes":
-        files = sorted(input_root.rglob("*_labelTrainIds.png"))
+        files = sorted(input_root.rglob("*_labelIds.png"))
+        if not files:
+            files = sorted(input_root.rglob("*_labelTrainIds.png"))
     elif dataset == "bdd100k":
         files = sorted(input_root.rglob("*_train_id.png"))
     else:
@@ -131,6 +186,7 @@ def compute_stats_from_masks(
     files: list[Path],
     class_id_to_name: dict[int, str],
     ignore_id: int,
+    mask_loader=None,
 ) -> dict:
     pixel_count_by_class = {class_id: 0 for class_id in class_id_to_name}
     images_with_class = {class_id: 0 for class_id in class_id_to_name}
@@ -139,7 +195,7 @@ def compute_stats_from_masks(
     total_non_ignored_pixels = 0
 
     for mask_path in files:
-        mask = np.array(Image.open(mask_path), dtype=np.uint8)
+        mask = mask_loader(mask_path) if mask_loader else np.array(Image.open(mask_path), dtype=np.uint8)
         total_pixels_all_images += int(mask.size)
 
         valid_pixels = mask[mask != ignore_id]
@@ -186,29 +242,26 @@ def compute_stats_from_masks(
     }
 
 
+def convert_cityscapes_label_ids_to_train_ids(label_ids: np.ndarray, ignore_id: int) -> np.ndarray:
+    train_ids = np.full(label_ids.shape, ignore_id, dtype=np.uint8)
+    for label_id, train_id in CITYSCAPES_LABEL_ID_TO_TRAIN_ID.items():
+        train_ids[label_ids == label_id] = train_id
+    return train_ids
+
+
+def load_cityscapes_train_ids(mask_path: Path, ignore_id: int) -> np.ndarray:
+    mask = np.array(Image.open(mask_path), dtype=np.uint8)
+    if mask_path.name.endswith("_labelTrainIds.png"):
+        return mask
+    return convert_cityscapes_label_ids_to_train_ids(mask, ignore_id)
+
+
 def _normalize_label(label: str) -> str:
     return " ".join(label.strip().lower().split())
 
 
-def build_idd_label_map(files: list[Path]) -> dict[str, int]:
-    labels = set()
-    for path in files:
-        with path.open("r", encoding="utf-8") as f:
-            payload = json.load(f)
-        for obj in payload.get("objects", []):
-            if obj.get("deleted", 0):
-                continue
-            label = obj.get("label", "")
-            if label:
-                labels.add(_normalize_label(label))
-
-    sorted_labels = sorted(labels)
-    return {label: idx for idx, label in enumerate(sorted_labels)}
-
-
 def polygons_to_mask(
     polygon_json: dict,
-    label_to_id: dict[str, int],
     ignore_id: int,
 ) -> np.ndarray:
     height = int(polygon_json["imgHeight"])
@@ -223,7 +276,8 @@ def polygons_to_mask(
             continue
 
         label = _normalize_label(obj.get("label", ""))
-        if label not in label_to_id:
+        train_id = IDD_LABEL_TO_TRAIN_ID.get(label)
+        if train_id is None:
             continue
 
         polygon = obj.get("polygon", [])
@@ -231,14 +285,13 @@ def polygons_to_mask(
             continue
 
         points = [(float(x), float(y)) for x, y in polygon]
-        drawer.polygon(points, fill=int(label_to_id[label]))
+        drawer.polygon(points, fill=int(train_id))
 
     return np.array(canvas, dtype=np.uint8)
 
 
 def compute_stats_from_idd_polygons(files: list[Path], ignore_id: int) -> dict:
-    label_to_id = build_idd_label_map(files)
-    class_id_to_name = {class_id: label for label, class_id in label_to_id.items()}
+    class_id_to_name = CITYSCAPES_19_TRAIN_ID_TO_NAME
 
     pixel_count_by_class = {class_id: 0 for class_id in class_id_to_name}
     images_with_class = {class_id: 0 for class_id in class_id_to_name}
@@ -250,7 +303,7 @@ def compute_stats_from_idd_polygons(files: list[Path], ignore_id: int) -> dict:
         with json_path.open("r", encoding="utf-8") as f:
             payload = json.load(f)
 
-        mask = polygons_to_mask(payload, label_to_id, ignore_id)
+        mask = polygons_to_mask(payload, ignore_id)
         total_pixels_all_images += int(mask.size)
 
         valid_pixels = mask[mask != ignore_id]
@@ -296,7 +349,7 @@ def compute_stats_from_idd_polygons(files: list[Path], ignore_id: int) -> dict:
     }
 
 
-def write_outputs(stats: dict, output_dir: Path, dataset: str, source_root: Path) -> None:
+def write_outputs(stats: dict, output_dir: Path, dataset: str, split: str, source_root: Path) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
 
     json_path = output_dir / f"{dataset}_class_stats.json"
@@ -304,6 +357,7 @@ def write_outputs(stats: dict, output_dir: Path, dataset: str, source_root: Path
 
     payload = {
         "dataset": dataset,
+        "split": split,
         "source_root": source_root.as_posix(),
         **stats,
     }
@@ -332,8 +386,8 @@ def main() -> None:
     args = parse_args()
     project_root = find_project_root()
 
-    input_root_raw = args.input_root or default_input_root_for(args.dataset)
-    output_dir_raw = args.output_dir or default_output_dir_for(args.dataset)
+    input_root_raw = args.input_root or default_input_root_for(args.dataset, args.split)
+    output_dir_raw = args.output_dir or default_output_dir_for(args.dataset, args.split)
 
     input_root = resolve_project_path(input_root_raw, project_root)
     output_dir = resolve_project_path(output_dir_raw, project_root)
@@ -341,10 +395,15 @@ def main() -> None:
     files = collect_files(input_root, args.dataset)
 
     if args.dataset in {"cityscapes", "bdd100k"}:
+        mask_loader = None
+        if args.dataset == "cityscapes":
+            mask_loader = lambda path: load_cityscapes_train_ids(path, args.ignore_id)
+
         stats = compute_stats_from_masks(
             files=files,
             class_id_to_name=CITYSCAPES_19_TRAIN_ID_TO_NAME,
             ignore_id=args.ignore_id,
+            mask_loader=mask_loader,
         )
     else:
         stats = compute_stats_from_idd_polygons(files=files, ignore_id=args.ignore_id)
@@ -353,10 +412,12 @@ def main() -> None:
         stats=stats,
         output_dir=output_dir,
         dataset=args.dataset,
+        split=args.split,
         source_root=input_root,
     )
 
     print(f"Dataset: {args.dataset}")
+    print(f"Split: {args.split}")
     print(f"Processed files: {stats['num_images']}")
     print(f"Saved JSON: {(output_dir / f'{args.dataset}_class_stats.json').as_posix()}")
     print(f"Saved CSV: {(output_dir / f'{args.dataset}_class_stats.csv').as_posix()}")
