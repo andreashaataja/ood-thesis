@@ -48,6 +48,13 @@ Checkpoints are stored under `thesis/checkpoints/`.
 ## How to run
 
 Core scripts live in `thesis/code/run/`. Below are common usage examples.
+- Run smoke test:
+
+```bash
+python thesis/code/run/evaluate.py --model deeplabv3plus --dataset cityscapes --max-images 1
+python thesis/code/run/evaluate.py --model segformer --dataset cityscapes --max-images 1
+
+```
 
 - Run evaluation:
 
