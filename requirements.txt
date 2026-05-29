@@ -22,6 +22,9 @@ opencv-python==4.8.1.78; sys_platform != 'darwin'
 mmsegmentation==1.2.2; sys_platform != 'darwin'
 
 # --- Remaining dependencies ---
+# Needed by some runtime imports (pkg_resources)
+setuptools>=68,<81
+wheel>=0.41
 wandb==0.25.1
 scikit-learn==1.7.2
 scipy==1.15.3
