@@ -1,93 +1,146 @@
 # ood-thesis
 
+# ood-thesis
 
-
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin https://git.chalmers.se/haatajaa/ood-thesis.git
-git branch -M main
-git push -uf origin main
-```
-
-## Integrate with your tools
-
-* [Set up project integrations](https://git.chalmers.se/haatajaa/ood-thesis/-/settings/integrations)
-
-## Collaborate with your team
-
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
-
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+Repository and supporting code for experiments and analysis used in the thesis on out-of-distribution segmentation and robustness.
 
 ## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+Prerequisites: Python 3.8+ and sufficient disk space for datasets and checkpoints.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+1. Create and activate a virtual environment (PowerShell example):
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+Or (bash / WSL):
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+Alternatively, using Conda (recommended if you use conda):
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+```bash
+conda create -n ood python=3.8 pip -y
+conda activate ood
+pip install -r requirements.txt
+```
 
-## License
-For open source projects, say how it is licensed.
+2. Install Python dependencies:
 
-## Project status
+```bash
+pip install -r requirements.txt
+```
+
+3. (Optional, GPU) Install a matching PyTorch build with CUDA support if you plan to run models on GPU. Follow the official PyTorch install selector to pick the correct package for your CUDA version.
+
+4. Place datasets under the `data/` directory. Expected layout (already present in repository):
+
+- `data/cityscapes/` — Cityscapes images and gtFine
+- `data/bdd100k/` — BDD100K images and labels
+- `data/idd/` — IDD dataset
+
+Check the `thesis/data/` folder for exact subfolders used by the scripts.
+
+Checkpoints are stored under `thesis/checkpoints/`.
+
+## How to run
+
+Core scripts live in `thesis/code/run/`. Below are common usage examples — adjust paths and flags to your setup.
+
+- Run evaluation (example using a DeepLabV3+ config and checkpoint):
+
+```bash
+python thesis/code/run/evaluate.py \
+	--config thesis/configs/DeepLabV3+/deeplabv3plus_r50-d8_4xb2-80k_cityscapes-512x1024.py \
+	--checkpoint thesis/checkpoints/deeplabv3plus/deeplabv3plus_r50-d8_512x1024_80k_cityscapes_20200606_114049-f9fb496d.pth \
+	--work-dir output/eval_cityscapes
+```
+
+- Create degradation profiles:
+
+```bash
+python thesis/code/run/create_degradation_profiles.py --output thesis/data/degradation_profiles.json
+```
+
+- Compute cross-architecture correlation (example):
+
+```bash
+python thesis/code/run/compute_cross_architecture_correlation.py --experiment-dir output/experiments --output output/correlation.csv
+```
+
+- Plotting and analysis scripts are under `thesis/code/plots/` (examples: class occurrence, pedestrian regions, iou comparison). Run them directly, passing dataset or output paths as required, e.g.:
+
+```bash
+python thesis/code/plots/class_occurrence/plot_class_occurrence_all_datasets.py --data-root thesis/data --out plots/class_occurrence.png
+```
+
+## Notes and tips
+
+- Relative paths in commands assume you run them from the repository root (the `thesis/` folder is a sibling to `requirements.txt`).
+- If a script accepts a `--config` argument, point it to one of the `thesis/configs/` files.
+- Use `--help` on scripts to see available options, e.g. `python thesis/code/run/evaluate.py --help`.
+
+## Data & Checkpoints
+
+This project does not include large datasets or third-party checkpoints. You must download and place them in the `thesis/data/` and `thesis/checkpoints/` directories before running experiments.
+
+Checkpoints (place under `thesis/checkpoints/<model>/`):
+
+- DeepLabV3+ (put at `thesis/checkpoints/deeplabv3plus/deeplabv3plus_r50-d8_512x1024_80k_cityscapes_20200606_114049-f9fb496d.pth`):
+
+	https://download.openmmlab.com/mmsegmentation/v0.5/deeplabv3plus/deeplabv3plus_r50-d8_512x1024_80k_cityscapes/deeplabv3plus_r50-d8_512x1024_80k_cityscapes_20200606_114049-f9fb496d.pth
+
+- SegFormer (put at `thesis/checkpoints/segformer/segformer_mit-b5_8x1_1024x1024_160k_cityscapes_20211206_072934-87a052ec.pth`):
+
+	https://download.openmmlab.com/mmsegmentation/v0.5/segformer/segformer_mit-b5_8x1_1024x1024_160k_cityscapes/segformer_mit-b5_8x1_1024x1024_160k_cityscapes_20211206_072934-87a052ec.pth
+
+Example commands (run from repository root) to download checkpoints with `curl` or `wget`:
+
+```bash
+mkdir -p thesis/checkpoints/deeplabv3plus
+curl -L -o thesis/checkpoints/deeplabv3plus/deeplabv3plus_r50-d8_512x1024_80k_cityscapes_20200606_114049-f9fb496d.pth \
+	"https://download.openmmlab.com/mmsegmentation/v0.5/deeplabv3plus/deeplabv3plus_r50-d8_512x1024_80k_cityscapes/deeplabv3plus_r50-d8_512x1024_80k_cityscapes_20200606_114049-f9fb496d.pth"
+
+mkdir -p thesis/checkpoints/segformer
+curl -L -o thesis/checkpoints/segformer/segformer_mit-b5_8x1_1024x1024_160k_cityscapes_20211206_072934-87a052ec.pth \
+	"https://download.openmmlab.com/mmsegmentation/v0.5/segformer/segformer_mit-b5_8x1_1024x1024_160k_cityscapes/segformer_mit-b5_8x1_1024x1024_160k_cityscapes_20211206_072934-87a052ec.pth"
+```
+
+Datasets (place under `thesis/data/`):
+
+- Cityscapes — official downloads (login required): https://www.cityscapes-dataset.com/downloads/
+- BDD100K — downloads: http://bdd-data.berkeley.edu/download.html
+- IDD — official downloads (login required): https://idd.insaan.iiit.ac.in/dataset/download/
+
+Notes:
+
+- Cityscapes and IDD require registration/login; follow their license and usage terms when downloading and using the data.
+- After downloading, follow the original dataset folder structure (the repository already contains the expected layout under `thesis/data/`).
+- If you prefer, you can host checkpoints and datasets elsewhere and update the paths accordingly; the evaluation scripts read files from `thesis/checkpoints/` and `thesis/data/` by default.
+
+Helper scripts
+
+- `scripts/download_checkpoints.sh` — Download the DeepLabV3+ and SegFormer checkpoints into `thesis/checkpoints/`.
+- `scripts/reproduce_smoke.sh` — Quick smoke test: verifies Python, looks for checkpoints and datasets, and runs `evaluate.py --max-images 1` if prerequisites are present.
+
+Make the scripts executable and run them from the repository root:
+
+```bash
+chmod +x scripts/*.sh
+./scripts/download_checkpoints.sh
+./scripts/reproduce_smoke.sh
+```
+
+## Contact & Contributing
+
+If you want changes or extra examples added to these instructions, open an issue or submit a merge request.
+
+---
+
+The original template text has been replaced with a concise, runnable Getting Started section focused on installation and running the analysis code. If you want any additional run examples or Docker/conda instructions, tell me which you'd prefer and I'll add them.
 If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
