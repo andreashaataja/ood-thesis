@@ -73,6 +73,8 @@ python thesis/code/run/evaluate.py --model segformer --dataset idd
 
 - Create degradation profiles:
 
+Before running the degradation profile and cross architecture correlation, make sure that the previous evaluation is complete.
+
 ```bash
 python thesis/code/run/create_degradation_profiles.py
 ```
