@@ -25,9 +25,8 @@ source .venv/bin/activate
 Alternatively, using Conda (recommended if you use conda):
 
 ```bash
-conda create -n ood python=3.8 pip -y
+conda create -n ood python=3.10 pip -y # maybe use 3.10
 conda activate ood
-pip install -r requirements.txt
 ```
 
 2. Install Python dependencies:
@@ -54,29 +53,29 @@ Core scripts live in `thesis/code/run/`. Below are common usage examples — adj
 
 - Run evaluation (example using a DeepLabV3+ config and checkpoint):
 
+Run evaluation (default behavior selects config and checkpoint from presets):
+
 ```bash
-python thesis/code/run/evaluate.py \
-	--config thesis/configs/DeepLabV3+/deeplabv3plus_r50-d8_4xb2-80k_cityscapes-512x1024.py \
-	--checkpoint thesis/checkpoints/deeplabv3plus/deeplabv3plus_r50-d8_512x1024_80k_cityscapes_20200606_114049-f9fb496d.pth \
-	--work-dir output/eval_cityscapes
+# Minimal: choose model preset and dataset (config/checkpoint auto-selected)
+python thesis/code/run/evaluate.py --model deeplabv3plus --dataset cityscapes
+python thesis/code/run/evaluate.py --model deeplabv3plus --dataset bdd100k
+python thesis/code/run/evaluate.py --model deeplabv3plus --dataset idd
+
+python thesis/code/run/evaluate.py --model segformer --dataset cityscapes
+python thesis/code/run/evaluate.py --model segformer --dataset bdd100k
+python thesis/code/run/evaluate.py --model segformer --dataset idd
 ```
 
 - Create degradation profiles:
 
 ```bash
-python thesis/code/run/create_degradation_profiles.py --output thesis/data/degradation_profiles.json
+python thesis/code/run/create_degradation_profiles.py
 ```
 
 - Compute cross-architecture correlation (example):
 
 ```bash
-python thesis/code/run/compute_cross_architecture_correlation.py --experiment-dir output/experiments --output output/correlation.csv
-```
-
-- Plotting and analysis scripts are under `thesis/code/plots/` (examples: class occurrence, pedestrian regions, iou comparison). Run them directly, passing dataset or output paths as required, e.g.:
-
-```bash
-python thesis/code/plots/class_occurrence/plot_class_occurrence_all_datasets.py --data-root thesis/data --out plots/class_occurrence.png
+python thesis/code/run/compute_cross_architecture_correlation.py
 ```
 
 ## Notes and tips
@@ -133,7 +132,6 @@ Make the scripts executable and run them from the repository root:
 ```bash
 chmod +x scripts/*.sh
 ./scripts/download_checkpoints.sh
-./scripts/reproduce_smoke.sh
 ```
 
 ## Contact & Contributing
