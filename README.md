@@ -4,8 +4,8 @@ This repository contains the code and replication materials for the thesis on ou
 
 ## Start Here
 
-- Project details and normal run instructions: [ood-thesis/thesis/README.md](ood-thesis/thesis/README.md)
-- Dockerized workflow and replication notes: [ood-thesis/docker/README.md](ood-thesis/docker/README.md)
+- Project details and normal run instructions: [thesis/README.md](thesis/README.md)
+- Dockerized workflow and replication notes: [docker/README.md](docker/README.md)
 
 ## Quick Run
 
@@ -17,7 +17,7 @@ docker compose build thesis
 docker compose run --rm thesis python thesis/code/run/evaluate.py --model deeplabv3plus --dataset cityscapes --max-images 1
 ```
 
-- See [ood-thesis/thesis/README.md](ood-thesis/thesis/README.md) for more info on full evaluation runs.
+- See [thesis/README.md](thesis/README.md) for more info on full evaluation runs.
 
 Outputs are written to `thesis/results/` on the host because that directory is mounted into the container.
 
