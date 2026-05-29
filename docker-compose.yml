@@ -1,0 +1,18 @@
+services:
+  thesis:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ood-thesis:latest
+    working_dir: /workspace
+    tty: true
+    stdin_open: true
+    shm_size: "4gb"
+    environment:
+      PYTHONPATH: /workspace/thesis/code
+    volumes:
+      - ./:/workspace:rw
+      - ./thesis/data:/workspace/thesis/data:ro
+      - ./thesis/checkpoints:/workspace/thesis/checkpoints:ro
+      - ./thesis/results:/workspace/thesis/results:rw
+    command: ["bash"]

@@ -90,6 +90,36 @@ python thesis/code/run/compute_cross_architecture_correlation.py
 - Relative paths in commands assume you run them from the repository root (the `thesis/` folder is a sibling to `requirements.txt`).
 - Use `--help` on scripts to see available options, e.g. `python thesis/code/run/evaluate.py --help`.
 
+## Dockerized Run
+
+Use the Docker image when you want a reproducible environment without installing the Python dependencies locally.
+
+Build the image from the repository root:
+
+```bash
+docker compose build thesis
+```
+
+Run a one-off command inside the container:
+
+```bash
+docker compose run --rm thesis python thesis/code/run/evaluate.py --model deeplabv3plus --dataset cityscapes --max-images 1
+```
+
+Open an interactive shell if you want to run several commands manually:
+
+```bash
+docker compose run --rm thesis bash
+```
+
+Inside the container, run the same project commands as on the host. Outputs are written to `thesis/results/` on the host because that directory is mounted into the container.
+
+Notes:
+
+- The Docker setup does not download datasets into the image.
+- Put datasets in `thesis/data/` on the host before running evaluations.
+- Put checkpoints in `thesis/checkpoints/` on the host before running evaluations.
+
 ## Data & Checkpoints
 
 This project does not include large datasets or third-party checkpoints. You must download and place them in the `thesis/data/` and `thesis/checkpoints/` directories before running experiments.
