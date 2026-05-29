@@ -1,6 +1,4 @@
-# ood-thesis
-
-# ood-thesis
+# Characterizing Class-Level Vulnerability Under Geographic Domain Shift in Autonomous Vehicle Semantic Segmentation
 
 Repository and supporting code for experiments and analysis used in the thesis on out-of-distribution segmentation and robustness.
 
