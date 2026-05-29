@@ -37,7 +37,7 @@ pip install -r requirements.txt
 
 3. (Optional, GPU) Install a matching PyTorch build with CUDA support if you plan to run models on GPU. Follow the official PyTorch install selector to pick the correct package for your CUDA version.
 
-4. Place datasets under the `data/` directory. Expected layout (already present in repository):
+4. Place datasets under the `thesis/data/` directory. 
 
 - `data/cityscapes/` — Cityscapes images and gtFine
 - `data/bdd100k/` — BDD100K images and labels
@@ -49,9 +49,9 @@ Checkpoints are stored under `thesis/checkpoints/`.
 
 ## How to run
 
-Core scripts live in `thesis/code/run/`. Below are common usage examples — adjust paths and flags to your setup.
+Core scripts live in `thesis/code/run/`. Below are common usage examples.
 
-- Run evaluation (example using a DeepLabV3+ config and checkpoint):
+- Run evaluation:
 
 Run evaluation (default behavior selects config and checkpoint from presets):
 
@@ -81,7 +81,6 @@ python thesis/code/run/compute_cross_architecture_correlation.py
 ## Notes and tips
 
 - Relative paths in commands assume you run them from the repository root (the `thesis/` folder is a sibling to `requirements.txt`).
-- If a script accepts a `--config` argument, point it to one of the `thesis/configs/` files.
 - Use `--help` on scripts to see available options, e.g. `python thesis/code/run/evaluate.py --help`.
 
 ## Data & Checkpoints
@@ -125,9 +124,8 @@ Notes:
 Helper scripts
 
 - `scripts/download_checkpoints.sh` — Download the DeepLabV3+ and SegFormer checkpoints into `thesis/checkpoints/`.
-- `scripts/reproduce_smoke.sh` — Quick smoke test: verifies Python, looks for checkpoints and datasets, and runs `evaluate.py --max-images 1` if prerequisites are present.
 
-Make the scripts executable and run them from the repository root:
+Make the script executable and run them from the repository root:
 
 ```bash
 chmod +x scripts/*.sh
